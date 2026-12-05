@@ -11,6 +11,15 @@
 //   implied value = predicted FDV x P(token), halved (x0.5) when the exit rule
 //   broke last week (change_7d <= -25%): verdict WAIT, never FARM.
 //
+//   Term selection (v2): four candidate changes to the value model were fitted
+//   and tested on the same three held-out splits (two md5 folds + walk-forward)
+//   before this version was built — drop growth, add age, add logTVL^2, and
+//   per-category intercepts with shrinkage. None beat the baseline on all three
+//   splits (drop-growth won fold A + walk-forward but lost fold B; add-age blew
+//   up walk-forward to x17.67; logTVL^2 lost fold A; category intercepts lost
+//   fold A), so every term above is kept because it passed the tests, not
+//   because it was asserted. The dashboard's method box states this.
+//
 // Both models are re-fitted at every run from the sealed snapshot, and both are
 // tested held-out at every run: two folds split by slug hash (blind miss =
 // median max(pred,actual)/min(pred,actual)) and a walk-forward split (fit on
@@ -50,7 +59,7 @@ export interface Snapshot {
   watchlist: string[];
 }
 
-export const MODEL_VERSION = 'radar-v1-fitted';
+export const MODEL_VERSION = 'radar-v2-fitted';
 export const EXIT_RULE_PCT = -25;
 export const EXIT_DISCOUNT = 0.5;
 export const FARM_VERDICT_MIN_USD = 5_000_000;

@@ -53,6 +53,10 @@ tbody tr.sel{background:#e3f0f7}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .tabs button{padding:8px 14px;border:1px solid var(--line);background:#fff;border-radius:8px;font:inherit;cursor:pointer}
 .tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.toppick{border-left:4px solid var(--teal)}
+.tp-grid{display:grid;grid-template-columns:1.1fr 1fr 1.1fr;gap:0 24px;margin:6px 0 4px}
+.tp-big{font-size:26px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.toppick p{margin:6px 0 0}
 .bar{height:8px;background:#e8edf1;border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--teal)}
 svg.curve{width:100%;height:auto;display:block}

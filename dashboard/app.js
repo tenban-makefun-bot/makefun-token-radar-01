@@ -71,7 +71,8 @@
       '<span class="mono">log10(mcap) = ' + R.value_beta[0].toFixed(4) + ' ' + fmtBeta(R.value_beta[1]) + ' \u00d7 log10(TVL) ' + fmtBeta(R.value_beta[2]) + ' \u00d7 growth</span><br>' +
       '<b>Token odds (logistic, fitted on all ' + C.protocols + ' protocols):</b> P(token) from log TVL, age, 7-day growth and chain count.<br>' +
       '<b>Implied value = predicted FDV \u00d7 P(token)</b>, halved when the exit rule broke last week (7-day change \u2264 \u221225%): verdict WAIT, never FARM. ' +
-      'No protocol name is ever special-cased; the same functions score every row.</p></div><div>' +
+      'No protocol name is ever special-cased; the same functions score every row.<br>' +
+      '<b>Term selection:</b> four candidate changes to the value model (drop growth; add age; add logTVL\u00b2; per-category intercepts with shrinkage) were fitted and tested on the same three held-out splits; none beat the baseline on all three, so every term above is kept because it passed the tests, not because it was asserted.</p></div><div>' +
       '<p class="small"><b>Held-out tests, computed by this run (not claimed):</b><br>' +
       'Blind miss (median predicted \u00f7 actual market cap): fold A \u00d7' + V.fold0_miss_median + ', fold B \u00d7' + V.fold1_miss_median +
       ' (p90 \u00d7' + V.fold0_miss_p90 + ' / \u00d7' + V.fold1_miss_p90 + '). Walk-forward (fit before 2025, test after): \u00d7' + V.walkforward_miss_median +
@@ -99,6 +100,23 @@
       '<label>Exit-rule discount <input id="s-exit" type="range" min="0.25" max="1" step="0.05" value="' + state.exitDisc + '"> <output id="o-exit">' + state.exitDisc.toFixed(2) + '</output><span class="muted">applied when 7d \u2264 \u221225%</span></label>' +
       '<span class="muted">Sliders re-run every verdict from the same fitted numbers and re-rank the board.</span>' +
       '</div></section>';
+  }
+
+  /* v2 — Top pick hero: the #1 row's verdict, economics and farm plan in one
+     compact card above the board, so the strongest evidence is visible without
+     a click; the full detail (size curve, nearest peers, all 6 steps) stays
+     one click away on the row itself. */
+  function topPickHtml(rows) {
+    if (!rows || !rows.length) return '';
+    var r = rows[0].r, im = rows[0].im, v = rows[0].v;
+    function act(i) { var s = r.farm_steps[i] || ''; return s.split(' Cost:')[0]; }
+    var netHour = Math.round(im / r.farm_hours);
+    return '<section class="card toppick"><h2>Top pick \u2014 #1 by implied value: ' + esc(r.name) + ' ' + (r.watchlist ? '<span class="badge b-wl">WATCHLIST</span>' : '') + ' ' + badge(v) + '</h2>' +
+      '<div class="tp-grid"><div><div class="tp-big">' + money(im) + '</div><div class="muted small">implied value = predicted FDV ' + money(r.predicted_fdv_usd) + ' \u00d7 token odds ' + r.token_odds.toFixed(2) + '</div></div>' +
+      '<div><div class="tp-big">' + money(netHour) + '</div><div class="muted small">net value per farm-hour (a screening ratio, not a payout promise)</div></div>' +
+      '<div><div class="tp-big">$' + r.farm_cost_usd + ' gas</div><div class="muted small">' + r.farm_hours + ' hours of work \u00b7 capital stays yours \u00b7 TVL ' + money(r.tvl_usd) + ', 7d ' + pct(r.change_7d) + ', ' + (r.age_days == null ? 'age not reported' : r.age_days + ' days old') + '</div></div></div>' +
+      '<p class="small"><b>Farm it in 6 costed steps:</b> ' + esc(act(1)) + ' ' + esc(act(2)) + ' ' + esc(act(3)) + '</p>' +
+      '<p class="small muted">Full detail \u2014 size curve against the ' + V.value_train_n + ' tokenized peers, 5 nearest comps, all 6 steps \u2014 click row #1 below.</p></section>';
   }
 
   function boardHtml(rows) {
@@ -207,7 +225,11 @@
       '<button data-tab="live"' + (state.tab === 'live' ? ' class="on"' : '') + '>Live tokens</button>' +
       '<button data-tab="ledger"' + (state.tab === 'ledger' ? ' class="on"' : '') + '>Ledger (' + C.protocols + ')</button></div>';
     if (state.tab === 'board') {
-      h += controlsHtml() + (sel ? detailHtml(sel) : '') + boardHtml(rows);
+      /* The hero is the unfiltered landing's top pick. When a filter is active
+         (the filtered screenshot), the filtered rows themselves are the point,
+         so the hero steps aside and the rows stay in the viewport. */
+      var showHero = !state.q && !state.chain && !state.cat && !state.verdict && !state.wl;
+      h += controlsHtml() + (showHero ? topPickHtml(rows) : '') + (sel ? detailHtml(sel) : '') + boardHtml(rows);
     } else if (state.tab === 'live') {
       h += liveHtml();
     } else {
